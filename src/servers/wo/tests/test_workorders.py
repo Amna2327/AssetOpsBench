@@ -342,5 +342,21 @@ async def test_update_rejects_code_missing_from_catalog(monkeypatch) -> None:
     assert isinstance(result, ErrorResult)
     assert "failurecode" not in db.docs["wo:MAIN:2000002"]
 
+@pytest.mark.anyio
+async def test_close_rejects_code_missing_from_catalog(monkeypatch) -> None:
+    db = FakeCouch()
+    await wo.create_workorder(
+        db, description="Pump check", asset_num="PUMP3",
+        site_id="MAIN", wonum="2000003", now=T0,
+    )
+    monkeypatch.setattr(main, "_db", db)
+    monkeypatch.setattr(main, "_fcc_db", _fcc_db())
+
+    result = await main.close_workorder("2000003", "MAIN", failure_code="BANANA-7")
+
+    assert isinstance(result, ErrorResult)
+    assert db.docs["wo:MAIN:2000003"]["status"] == "WAPPR"
+    assert "failurecode" not in db.docs["wo:MAIN:2000003"]
+
 if __name__ == "__main__":
     asyncio.run(scenario())

@@ -380,11 +380,14 @@ async def close_workorder(
     resolution_notes: Optional[str] = None,
 ) -> Union[WorkOrderMutationResult, ErrorResult]:
     """Close a work order (-> COMP) with actuals and resolution."""
+    if failure_code is not None:
+        rejected = await _reject_if_not_in_catalog(failure_code)
+        if rejected:
+            return rejected
     res = await wo.close_workorder(
         db(), wonum, site_id, actual_hours, failure_code, resolution_notes
     )
     return _mutation(res, "closed (COMP)")
-
 
 async def cancel_workorder(
     wonum: str, site_id: str, reason: Optional[str] = None
