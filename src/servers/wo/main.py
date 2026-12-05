@@ -306,6 +306,19 @@ async def generate_work_order(
     )
     return _mutation(res, "created (WAPPR)")
 
+async def _reject_if_not_in_catalog(failure_code: str) -> Optional[ErrorResult]:
+    """Return an ErrorResult unless the failure code exists in the catalog."""
+    if not failure_code.strip():
+        return ErrorResult(error="failure code must not be blank")
+    res = await wo.get_failure_codes(failure_code_db(), failure_code)
+    err = _failed(res)
+    if err:
+        return err
+    if res["data"]["totalCount"] == 0:
+        return ErrorResult(
+            error=f"failure code {failure_code} is not in the failure-code catalog"
+        )
+    return None
 
 async def update_workorder(
     wonum: str,
@@ -318,6 +331,10 @@ async def update_workorder(
     failure_code: Optional[str] = None,
 ) -> Union[WorkOrderMutationResult, ErrorResult]:
     """Update mutable fields on a work order."""
+    if failure_code is not None:
+        rejected = await _reject_if_not_in_catalog(failure_code)
+        if rejected:
+            return rejected
     res = await wo.update_workorder(
         db(),
         wonum,
@@ -330,7 +347,6 @@ async def update_workorder(
         failure_code,
     )
     return _mutation(res, "updated")
-
 
 async def approve_workorder(
     wonum: str, site_id: str
