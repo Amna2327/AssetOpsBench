@@ -50,3 +50,32 @@ def test_real_window_fires_when_requirement_is_one_reading():
     decision = evaluate(rule, readings)
     assert decision.fired is True
     assert decision.evidence == [("2020-06-01T00:30:00", 1864.6537050444165)]
+
+from types import SimpleNamespace
+from history_adapter import fetch_all_observations
+
+
+def _page(observations, has_more, next_cursor):
+    return SimpleNamespace(
+        observations=observations, has_more=has_more, next_cursor=next_cursor
+    )
+
+
+def test_fetch_combines_all_pages_in_order():
+    pages = {
+        None: _page([{"timestamp": "t1"}], True, "c1"),
+        "c1": _page([{"timestamp": "t2"}], True, "c2"),
+        "c2": _page([{"timestamp": "t3"}], False, None),
+    }
+    calls = []
+
+    def fake_history(**kwargs):
+        calls.append(kwargs["cursor"])
+        return pages[kwargs["cursor"]]
+
+    combined = fetch_all_observations(
+        fake_history, "MAIN", "Chiller 6", ["x"], "2020-06-01", "2020-06-02"
+    )
+
+    assert [obs["timestamp"] for obs in combined] == ["t1", "t2", "t3"]
+    assert calls == [None, "c1", "c2"]

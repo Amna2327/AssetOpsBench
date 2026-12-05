@@ -16,3 +16,24 @@ def observations_to_readings(observations, sensor):
             value = None
         rows.append((obs["timestamp"], value))
     return rows
+
+def fetch_all_observations(history_fn, site_name, asset_id, sensors, start, end):
+    """Fetch every page of history for one window and return one combined list."""
+    observations = []
+    cursor = None
+    while True:
+        result = history_fn(
+            site_name=site_name,
+            asset_id=asset_id,
+            start=start,
+            end=end,
+            sensors=sensors,
+            cursor=cursor,
+        )
+        if not hasattr(result, "observations"):
+            raise RuntimeError(f"history failed: {getattr(result, 'error', result)}")
+        observations.extend(result.observations)
+        if not result.has_more:
+            break
+        cursor = result.next_cursor
+    return observations
