@@ -91,6 +91,11 @@ mcp = FastMCP(
 DEFAULT_SITES = ["MAIN"]
 PAGE_SIZE = 1000
 RESERVED_FIELDS = {"_id", "_rev", "asset_id", "timestamp", "dataset", "type", "doctype"}
+def _drop_timezone(value: Optional[str]) -> Optional[str]:
+    """Strip a trailing timezone from an ISO bound so it matches offset-free telemetry."""
+    if value is None:
+        return None
+    return value.replace("Z", "").split("+")[0]
 
 
 _registry_sites_cache: Optional[List[str]] = None
@@ -709,7 +714,7 @@ def history(
     asset_id: str,
     start: Optional[str] = None,
     end: Optional[str] = None,
-    sensors: Optional[List[str]] = None,
+    sensors: Optional[Union[str, List[str]]] = None,
     limit: int = PAGE_SIZE,
     cursor: Optional[str] = None,
 ) -> Union[HistoryResult, ErrorResult]:
@@ -722,7 +727,8 @@ def history(
 
     Leave `cursor` unset for the first page. When `has_more` is true, repeat the
     same query with `next_cursor`. Cursors are opaque and query-bound. Timestamp
-    offset rules match `stream_extent()`.
+    offset rules match `stream_extent()`. Use timestamps without a timezone
+    suffix, such as 2020-06-01T00:00:00, to match the telemetry records.
 
     Args:
         site_name: Exact site id to query, such as `MAIN`. Use `sites()` to
@@ -739,6 +745,8 @@ def history(
         HistoryResult: Projected observations, returned count, echoed bounds,
         and cursor fields for the next page.
     """
+    start = _drop_timezone(start)
+    end = _drop_timezone(end)
     if not _is_known_site(site_name):
         return _missing_db_error(asset_db) or ErrorResult(
             error=f"unknown site {site_name}"
@@ -753,6 +761,8 @@ def history(
         return ErrorResult(error=f"limit must be between 1 and {PAGE_SIZE}")
 
     selected_sensors: Optional[List[str]] = None
+    if isinstance(sensors, str):
+        sensors = [sensors]
     if sensors is not None:
         if not sensors:
             return ErrorResult(error="sensors must not be empty when provided")
