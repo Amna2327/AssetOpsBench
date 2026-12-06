@@ -29,8 +29,7 @@ mcp = FastMCP(
 def evaluate_flow_rule(asset_id: str = "Chiller 6") -> dict:
     """Decision path for the Chiller 6 flow rule. Use only to decide whether a work order is warranted.
 
-    Runs freshness against a fixed reference time (2020-06-30T23:59:00, 24-hour
-    limit), then sampling interval, then labeling, then the threshold. Returns
+    Runs freshness against a fixed reference time, then sampling interval, then labeling, then the threshold. Returns
     fired or not with evidence, or stops early with the failed check named.
 
     Do not use this for questions about past data. For history, use the
