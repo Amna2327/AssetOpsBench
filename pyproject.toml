@@ -35,6 +35,7 @@ dependencies = [
     "statsmodels>=0.14",     # ThetaForecaster / AutoETS / ExponentialSmoothing + 8 extractors
     "PyWavelets>=1.4",       # get_Haar_Wavelet
     "granite-tsfm>=0.3.5",
+    "antlr4-python3-runtime==4.13.2",
 ]
 
 [project.scripts]
