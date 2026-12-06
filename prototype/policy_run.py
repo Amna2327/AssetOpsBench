@@ -2,9 +2,6 @@ from rules_check import evaluate
 from labeling import DROPOUT, label_readings, smoothed_running_runs, fires_on_sustained_low, threshold_input
 from rule_config import SMOOTHED_COUNT, SMOOTHED_LIMIT, WINDOW_READINGS
 
-SMOOTHED_LIMIT = 2000.0
-SMOOTHED_COUNT = 3
-
 def _window_timestamps(smoothed_runs, start, length):
     """Timestamps of the readings behind the streak that starts at `start`."""
     for series in smoothed_runs:
@@ -13,11 +10,14 @@ def _window_timestamps(smoothed_runs, start, length):
                 return [t for t, _ in series[i : i + length]]
     return []
 
-def run_smoothed_threshold(flow_rows, power_rows):
-    """Rule 1: one-hour average below 2000 for 3 readings in a row, with dropout evidence."""
+def run_smoothed_threshold(flow_rows, power_rows,
+                           limit=SMOOTHED_LIMIT,
+                           count=SMOOTHED_COUNT,
+                           window=WINDOW_READINGS):
+    """Rule 1: running average below `limit` for `count` readings in a row, with dropout evidence."""
     labeled = label_readings(flow_rows, power_rows)
-    smoothed = smoothed_running_runs(labeled, window=WINDOW_READINGS)
-    streak = fires_on_sustained_low(smoothed, SMOOTHED_LIMIT, SMOOTHED_COUNT)
+    smoothed = smoothed_running_runs(labeled, window=window)
+    streak = fires_on_sustained_low(smoothed, limit, count)
     if streak is None:
         return {"fired": False, "reason": "no sustained low running average"}
     start, length = streak
@@ -26,7 +26,7 @@ def run_smoothed_threshold(flow_rows, power_rows):
     dropout_in_window = sum(1 for ts in window_ts if ts in dropout_ts)
     result = {
         "fired": True,
-        "reason": f"one-hour average below {SMOOTHED_LIMIT} for {length} readings in a row",
+        "reason": f"running average below {limit} for {length} readings in a row",
         "evidence_start": start,
         "evidence_length": length,
         "dropout_readings_in_window": dropout_in_window,
