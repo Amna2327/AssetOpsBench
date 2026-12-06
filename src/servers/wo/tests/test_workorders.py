@@ -4,6 +4,7 @@ Run:  python -m pytest tests/ -q     (or just `python tests/test_workorders.py`)
 """
 
 from __future__ import annotations
+from servers.wo.models import ErrorResult, FailureCodesResult, WorkOrderMutationResult
 
 import asyncio
 import json
@@ -12,8 +13,6 @@ from datetime import datetime, timezone
 import pytest
 
 from servers.wo import main, workorders as wo
-from servers.wo.models import ErrorResult, FailureCodesResult
-
 
 class FakeCouch:
     """Implements the small CouchClient interface against a dict, including the
@@ -312,6 +311,52 @@ async def test_failure_code_mcp_boundary_returns_typed_database_error(
     assert isinstance(result, ErrorResult)
     assert "FAILURE_CODE_DBNAME" in result.error
 
+@pytest.mark.anyio
+async def test_update_accepts_code_in_catalog(monkeypatch) -> None:
+    db = FakeCouch()
+    await wo.create_workorder(
+        db, description="Pump check", asset_num="PUMP3",
+        site_id="MAIN", wonum="2000001", now=T0,
+    )
+    monkeypatch.setattr(main, "_db", db)
+    monkeypatch.setattr(main, "_fcc_db", _fcc_db())
+
+    result = await main.update_workorder("2000001", "MAIN", failure_code="FC001")
+
+    assert isinstance(result, WorkOrderMutationResult)
+    assert db.docs["wo:MAIN:2000001"]["failurecode"] == "FC001"
+
+
+@pytest.mark.anyio
+async def test_update_rejects_code_missing_from_catalog(monkeypatch) -> None:
+    db = FakeCouch()
+    await wo.create_workorder(
+        db, description="Pump check", asset_num="PUMP3",
+        site_id="MAIN", wonum="2000002", now=T0,
+    )
+    monkeypatch.setattr(main, "_db", db)
+    monkeypatch.setattr(main, "_fcc_db", _fcc_db())
+
+    result = await main.update_workorder("2000002", "MAIN", failure_code="BANANA-7")
+
+    assert isinstance(result, ErrorResult)
+    assert "failurecode" not in db.docs["wo:MAIN:2000002"]
+
+@pytest.mark.anyio
+async def test_close_rejects_code_missing_from_catalog(monkeypatch) -> None:
+    db = FakeCouch()
+    await wo.create_workorder(
+        db, description="Pump check", asset_num="PUMP3",
+        site_id="MAIN", wonum="2000003", now=T0,
+    )
+    monkeypatch.setattr(main, "_db", db)
+    monkeypatch.setattr(main, "_fcc_db", _fcc_db())
+
+    result = await main.close_workorder("2000003", "MAIN", failure_code="BANANA-7")
+
+    assert isinstance(result, ErrorResult)
+    assert db.docs["wo:MAIN:2000003"]["status"] == "WAPPR"
+    assert "failurecode" not in db.docs["wo:MAIN:2000003"]
 
 if __name__ == "__main__":
     asyncio.run(scenario())
