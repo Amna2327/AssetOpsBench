@@ -25,10 +25,12 @@ def smoothed_running_runs(labeled, window=4):
     for run in runs:
         series = []
         for i in range(window - 1, len(run)):
-            values = [v for _, v in run[i - window + 1 : i + 1]]
+            values = [v for _, v in run[i - window + 1 : i + 1] if v is not None]
+            if len(values) < window:
+                    continue
             series.append((run[i][0], sum(values) / window))
         if series:
-            smoothed.append(series)
+                smoothed.append(series)
     return smoothed
 
 

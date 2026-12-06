@@ -50,3 +50,9 @@ def test_dropout_only_firing_carries_sensor_note():
     result = run_smoothed_threshold(flow, power)
     assert result["fired"] is True
     assert "check the flow sensor" in result["note"]
+
+def test_missing_dropout_value_does_not_crash():
+    flow = [(f"t{i}", None) for i in range(6)]
+    power = [(f"t{i}", 300.0) for i in range(6)]
+    result = run_smoothed_threshold(flow, power)
+    assert result["fired"] is False

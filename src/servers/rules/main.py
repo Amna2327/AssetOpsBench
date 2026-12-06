@@ -9,13 +9,15 @@ from freshness_check import check_freshness
 from interval_check import check_interval
 from iot_loader import fetch_iot_docs, readings_from_docs
 from policy_run import run_smoothed_threshold
+from rule_config import (
+    DEFAULT_REFERENCE,
+    EXPECTED_INTERVAL_SECONDS,
+    FRESHNESS_LIMIT_HOURS,
+    INTERVAL_TOLERANCE_SECONDS,
+)
 
 FLOW = "Condenser Water Flow"
 POWER = "Power Input"
-DEFAULT_REFERENCE = "2020-06-30T23:59:00"
-FRESHNESS_LIMIT_HOURS = 24
-EXPECTED_INTERVAL_SECONDS = 900
-INTERVAL_TOLERANCE_SECONDS = 60
 
 mcp = FastMCP(
     "rules",

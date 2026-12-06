@@ -1,5 +1,6 @@
 from rules_check import evaluate
 from labeling import DROPOUT, label_readings, smoothed_running_runs, fires_on_sustained_low, threshold_input
+from rule_config import SMOOTHED_COUNT, SMOOTHED_LIMIT, WINDOW_READINGS
 
 SMOOTHED_LIMIT = 2000.0
 SMOOTHED_COUNT = 3
@@ -15,7 +16,7 @@ def _window_timestamps(smoothed_runs, start, length):
 def run_smoothed_threshold(flow_rows, power_rows):
     """Rule 1: one-hour average below 2000 for 3 readings in a row, with dropout evidence."""
     labeled = label_readings(flow_rows, power_rows)
-    smoothed = smoothed_running_runs(labeled, window=4)
+    smoothed = smoothed_running_runs(labeled, window=WINDOW_READINGS)
     streak = fires_on_sustained_low(smoothed, SMOOTHED_LIMIT, SMOOTHED_COUNT)
     if streak is None:
         return {"fired": False, "reason": "no sustained low running average"}
