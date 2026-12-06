@@ -48,7 +48,7 @@ labeling  : 'LABEL' STRING 'USING' STRING 'AS' 'OFF' 'DROPOUT' 'RUNNING' ';' ;
 // catalog. A code not in the catalog is rejected; no code means no check.
 validation: 'VALIDATE' 'FAILURE_CODE' 'AGAINST' 'CATALOG' ';' ;
 
-// ---------- FMSR asset blocks (teammate's rules) ----------
+// ---------- FMSR asset blocks  ----------
 
 // An asset block names an asset and lists the failure modes it can show.
 // SOURCE and EXHAUSTIVE are optional metadata. MODES is required.
