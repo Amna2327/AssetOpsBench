@@ -11,11 +11,12 @@ def smoothed_running_runs(labeled, window=4):
     """
     runs, current = [], []
     for ts, label, flow in labeled:
-        if label == RUNNING:
+        if label in (RUNNING, DROPOUT):
             current.append((ts, flow))
         else:
             if current:
                 runs.append(current)
+            current = []
             current = []
     if current:
         runs.append(current)
@@ -68,5 +69,5 @@ def label_readings(flow_rows, power_rows):
 
 
 def threshold_input(labeled):
-    """Keep flow values only for running readings. Everything else becomes a gap."""
-    return [(ts, flow if label == RUNNING else None) for ts, label, flow in labeled]
+    """Blank only OFF readings. RUNNING and DROPOUT values both reach the threshold."""
+    return [(ts, None if label == OFF else flow) for ts, label, flow in labeled]

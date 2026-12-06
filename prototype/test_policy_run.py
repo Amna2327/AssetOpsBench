@@ -11,10 +11,10 @@ def test_shutdown_zeros_do_not_fire():
     assert run_threshold_rule(RULE, flow, power).fired is False
 
 
-def test_dropout_zeros_do_not_fire():
+def test_dropout_zeros_fire_with_sensor_note():
     flow = [("t1", 0.0), ("t2", 0.0), ("t3", 0.0), ("t4", 0.0)]
     power = [("t1", 300.0), ("t2", 300.0), ("t3", 300.0), ("t4", 300.0)]
-    assert run_threshold_rule(RULE, flow, power).fired is False
+    assert run_threshold_rule(RULE, flow, power).fired is True
 
 
 def test_sustained_low_running_flow_fires():
@@ -42,3 +42,11 @@ def test_smoothed_rule_fires_on_sustained_low_running_flow():
     power = [(ts, 100.0) for ts, _ in flow]
     result = run_smoothed_threshold(flow, power)
     assert result["fired"] is True
+
+
+def test_dropout_only_firing_carries_sensor_note():
+    flow = [(f"t{i}", 0.0) for i in range(6)]
+    power = [(f"t{i}", 300.0) for i in range(6)]
+    result = run_smoothed_threshold(flow, power)
+    assert result["fired"] is True
+    assert "check the flow sensor" in result["note"]

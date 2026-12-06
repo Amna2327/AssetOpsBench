@@ -25,6 +25,6 @@ def test_timestamp_without_power_row_counts_as_missing_power():
     assert label_readings([("t1", 0.0)], [])[0][1] == OFF
 
 
-def test_threshold_input_blanks_everything_but_running():
+def test_threshold_input_blanks_only_off():
     labeled = [("t1", RUNNING, 5.0), ("t2", OFF, 0.0), ("t3", DROPOUT, 0.0)]
-    assert threshold_input(labeled) == [("t1", 5.0), ("t2", None), ("t3", None)]
+    assert threshold_input(labeled) == [("t1", 5.0), ("t2", None), ("t3", 0.0)]
