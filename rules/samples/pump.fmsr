@@ -1,0 +1,15 @@
+# pump failure modes
+ASSET pump {
+  SOURCE "synthetic sample";
+  EXHAUSTIVE false;
+  MODES {
+    "seal leakage";
+    "impeller wear";
+  }
+}
+
+ASSET "hydraulic pump" {
+  MODES {
+    "cavitation";
+  }
+}
