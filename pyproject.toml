@@ -52,6 +52,7 @@ stirrup-agent = "agent.stirrup_agent.cli:main"
 opencode-agent = "agent.opencode_agent.cli:main"
 evaluate = "evaluation.cli:main"
 direct-llm-agent = "agent.direct_llm_agent.cli:main"
+rules-mcp-server = "servers.rules.main:main"
 
 [dependency-groups]
 dev = [
